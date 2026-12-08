@@ -39,21 +39,42 @@ const getDashboard = async (req, res) => {
         // Attendance overview
         const [attendanceRows] = await db.execute(
             `SELECT
-                COUNT(*) AS totalRecords,
-                SUM(CASE
-                    WHEN a.status IN ('PRESENT', 'LATE')
-                    THEN 1 ELSE 0
-                END) AS attendedRecords
-             FROM attendance a
-             JOIN class_sessions cs
-                ON a.session_id = cs.session_id
+                COUNT(
+                    CASE
+                        WHEN COALESCE(a.status, 'ABSENT') != 'EXCUSED'
+                        THEN 1
+                    END
+                ) AS totalRecords,
+
+                SUM(
+                    CASE
+                        WHEN a.status IN ('PRESENT', 'LATE')
+                        THEN 1
+                        ELSE 0
+                    END
+                ) AS attendedRecords
+
+             FROM class_sessions cs
+
              JOIN class_schedules s
                 ON cs.schedule_id = s.schedule_id
+
              JOIN courses c
                 ON s.course_id = c.course_id
+
+             JOIN enrollments e
+                ON e.course_id = c.course_id
+
+             LEFT JOIN attendance a
+                ON a.session_id = cs.session_id
+               AND a.student_id = e.student_id
+
              WHERE c.teacher_id = ?
-               AND cs.status = 'COMPLETED'
-               AND a.status != 'EXCUSED'`,
+               AND cs.session_date <= CURDATE()
+               AND (
+                    cs.session_date < CURDATE()
+                    OR cs.attendance_close < NOW()
+               )`,
             [teacherId]
         );
 

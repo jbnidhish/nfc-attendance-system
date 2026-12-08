@@ -70,7 +70,7 @@ function Sidebar() {
                 </div>
 
                 <div>
-                    <h2>NFC Attend</h2>
+                    <h2>Smart Attend</h2>
                     <span>TEACHER PORTAL</span>
                 </div>
             </div>
